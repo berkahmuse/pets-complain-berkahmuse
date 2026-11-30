@@ -52,21 +52,26 @@ def check_gate(text):
     Checked before writing, so a bad edit can never ship a broken entry:
     the gate is the kit's 1-140 character single-line rule, and the em dash
     counts as one character (the file is UTF-8, so byte length is longer).
+    Collect every problem first so a bad line reports all of them at once.
     """
+    problems = []
     if not (MIN_CHARS <= len(text) <= MAX_CHARS):
-        raise SystemExit(
-            "gate: entry is %d characters, must be %d-%d "
+        problems.append(
+            "entry is %d characters, must be %d-%d "
             "(count characters, not bytes)" % (len(text), MIN_CHARS, MAX_CHARS)
         )
     if text.count("\n") or not text.strip():
-        raise SystemExit(
-            "gate: entry must be exactly one non-blank line, "
-            "no trailing newline"
+        problems.append(
+            "entry must be exactly one non-blank line, no trailing newline"
         )
+    if problems:
+        raise SystemExit("gate: " + "; ".join(problems))
 
 
 def main():
     check_gate(LINE)
+    # Write with newline="" so the file holds exactly the line itself:
+    # no trailing newline is added, matching the gate's single line.
     os.makedirs(os.path.dirname(ENTRY_PATH), exist_ok=True)
     with open(ENTRY_PATH, "w", encoding="utf-8", newline="") as f:
         f.write(LINE)
